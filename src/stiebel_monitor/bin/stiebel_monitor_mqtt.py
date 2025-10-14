@@ -94,7 +94,11 @@ def main() -> None:
         mqtt_broker=config.get("mqtt", "broker", fallback=None),
         mqtt_user=config.get("mqtt", "user", fallback=None),
         mqtt_password=config.get("mqtt", "password", fallback=None),
-        elster_indices=[ElsterIndex[i.upper()] for i in indices.split(",")]
+        elster_indices=[
+            ElsterIndex[stripped.upper()]
+            for line in indices.splitlines()
+            if (stripped := line.strip())
+        ]
         if (indices := config.get("main", "elster_indices", fallback=None))
         else None,
     )
