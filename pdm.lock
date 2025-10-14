@@ -5,7 +5,7 @@
 groups = ["default", "dev"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.0"
-content_hash = "sha256:e15b4dac2c322c4d1388e87c97aa562eff4d090db66b9be5422558490a653ef4"
+content_hash = "sha256:795d7f88ae89d8953723cb8b29c155e54f21a5b9b3dc1ab6ffafc87fbad0dd2f"
 
 [[metadata.targets]]
 requires_python = ">=3.11"
@@ -78,6 +78,16 @@ files = [
 ]
 
 [[package]]
+name = "pyserial"
+version = "3.5"
+summary = "Python Serial Port Extension"
+groups = ["default"]
+files = [
+    {file = "pyserial-3.5-py2.py3-none-any.whl", hash = "sha256:c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0"},
+    {file = "pyserial-3.5.tar.gz", hash = "sha256:3c77e014170dfffbd816e6ffc205e9842efb10be9f58ec16d3e8675b4925cddb"},
+]
+
+[[package]]
 name = "pytest"
 version = "8.4.2"
 requires_python = ">=3.9"
@@ -107,6 +117,22 @@ dependencies = [
     "packaging>=23.1",
     "typing-extensions>=3.10.0.0",
     "wrapt~=1.10",
+]
+files = [
+    {file = "python_can-4.6.1-py3-none-any.whl", hash = "sha256:17f95255868a95108dcfcb90565a684dad32d5a3ebb35afd14f739e18c84ff6c"},
+    {file = "python_can-4.6.1.tar.gz", hash = "sha256:290fea135d04b8504ebff33889cc6d301e2181a54099116609f940825ffe5005"},
+]
+
+[[package]]
+name = "python-can"
+version = "4.6.1"
+extras = ["serial"]
+requires_python = ">=3.9"
+summary = "Controller Area Network interface module for Python"
+groups = ["default"]
+dependencies = [
+    "pyserial~=3.0",
+    "python-can==4.6.1",
 ]
 files = [
     {file = "python_can-4.6.1-py3-none-any.whl", hash = "sha256:17f95255868a95108dcfcb90565a684dad32d5a3ebb35afd14f739e18c84ff6c"},

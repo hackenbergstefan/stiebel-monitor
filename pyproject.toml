@@ -5,7 +5,7 @@ description = "Stiebel Monitor allows you to monitor and control your Stiebel El
 authors = [
     {name = "Stefan Hackenberg", email = "mail@stefan-hackenberg.de"},
 ]
-dependencies = ["python-can>=4.6.1", "paho-mqtt>=2.1.0"]
+dependencies = ["python-can[serial]>=4.6.1", "paho-mqtt>=2.1.0"]
 requires-python = ">=3.11"
 readme = "README.md"
 license = {text = "MIT"}
