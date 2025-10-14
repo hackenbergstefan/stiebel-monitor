@@ -30,16 +30,19 @@ def main_loop(
     with bus:
         while True:
             for prop in elster_indices:
-                rsp = bus.transceive(
-                    ElsterMessage(
-                        sender_id=ElsterCanId.DCF_MODULE,
-                        receiver_id=ElsterCanId.BOILER,
-                        elsterid=prop,
-                        data=0,
+                try:
+                    rsp = bus.transceive(
+                        ElsterMessage(
+                            sender_id=ElsterCanId.DCF_MODULE,
+                            receiver_id=ElsterCanId.BOILER,
+                            elsterid=prop,
+                            data=0,
+                        )
                     )
-                )
-                logging.getLogger().debug(rsp)
-                mqttc.publish(f"heating/{prop.name.lower()}", rsp.data, qos=1)
+                    logging.getLogger().debug(rsp)
+                    mqttc.publish(f"heating/{prop.name.lower()}", rsp.data, qos=1)
+                except Exception:
+                    logging.getLogger().exception(f"Error reading {prop.name}")
             mqttc.loop()
             time.sleep(publish_interval)
 
