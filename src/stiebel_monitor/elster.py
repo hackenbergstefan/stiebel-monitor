@@ -1,3 +1,4 @@
+import logging
 import struct
 from dataclasses import dataclass
 from types import TracebackType
@@ -21,8 +22,12 @@ class ElsterMessage:
 
     def __post_init__(self) -> None:
         """Convert data to the appropriate type based on message type and elsterid."""
-        if self.typ == ElsterMessageType.RESPONSE and (
-            converter := ElsterIndex._TYPE_CONVERSION.get(self.elsterid)  # noqa: SLF001
+        if (
+            self.data is not None
+            and self.typ == ElsterMessageType.RESPONSE
+            and (
+                converter := ElsterIndex._TYPE_CONVERSION.get(self.elsterid)  # noqa: SLF001
+            )
         ):
             self.data = converter(self.data)
 
@@ -30,6 +35,10 @@ class ElsterMessage:
     def from_canmsg(msg: can.Message) -> Self:
         """Create an ElsterMessage from a CAN message."""
         canid, typ, elsterid, extra, value = ElsterMessage._decode_payload(msg.data)
+        if value == 0x8000:  # noqa: PLR2004
+            # Special value indicating no valid data
+            # TODO: True in all cases?
+            value = None
         return ElsterMessage(
             sender_id=ElsterCanId(msg.arbitration_id),
             receiver_id=ElsterCanId(canid),
@@ -125,10 +134,11 @@ class ElsterBus:
             if response.arbitration_id != msg.receiver_id:
                 continue
             # Decode the response and check if it matches the requested elsterid
-            response = ElsterMessage.from_canmsg(response)
-            if response.elsterid != msg.elsterid:
+            elster_response = ElsterMessage.from_canmsg(response)
+            if elster_response.elsterid != msg.elsterid:
                 continue
-            return response
+            logging.getLogger().debug(f"Raw response: {response}")
+            return elster_response
 
     def __enter__(self) -> Self:
         self.bus.__enter__()
