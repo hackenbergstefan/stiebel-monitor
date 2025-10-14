@@ -1,4 +1,5 @@
 import argparse
+import configparser
 import logging
 import time
 
@@ -46,8 +47,9 @@ def main_loop(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "ELSTER_INDICES",
-        nargs="+",
+        "elster_indices",
+        metavar="ELSTER_INDICES",
+        nargs="*",
         type=lambda s: ElsterIndex[s.upper()],
         help="Elster indices to query",
     )
@@ -81,7 +83,19 @@ def main() -> None:
         type=int,
         default=10,
     )
+    config = configparser.ConfigParser()
+    config.read("config.ini")
+    parser.set_defaults(
+        can_interface=config.get("can", "interface", fallback=None),
+        can_channel=config.get("can", "channel", fallback=None),
+        mqtt_broker=config.get("mqtt", "broker", fallback=None),
+        mqtt_user=config.get("mqtt", "user", fallback=None),
+        mqtt_password=config.get("mqtt", "password", fallback=None),
+        elster_indices=[ElsterIndex[i.upper()] for i in indices.split(",")]
+        if (indices := config.get("main", "elster_indices", fallback=None))
+        else None,
+    )
     args = parser.parse_args()
     mqttc = mqtt_connect(args.mqtt_broker, args.mqtt_user, args.mqtt_password)
     bus = can_connect(args.can_interface, args.can_channel)
-    main_loop(mqttc, bus, args.ELSTER_INDICES, args.mqtt_publish_interval)
+    main_loop(mqttc, bus, args.elster_indices, args.mqtt_publish_interval)
