@@ -1,0 +1,51 @@
+[project]
+name = "stiebel-monitor"
+version = "0.1.0"
+description = "Stiebel Monitor allows you to monitor and control your Stiebel Eltron heat pump (WPM, WPF, etc.) via CAN-Bus."
+authors = [
+    {name = "Stefan Hackenberg", email = "mail@stefan-hackenberg.de"},
+]
+dependencies = ["python-can>=4.6.1", "paho-mqtt>=2.1.0"]
+requires-python = ">=3.11"
+readme = "README.md"
+license = {text = "MIT"}
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.14.0",
+    "pytest>=8.4.2",
+]
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
+
+[project.scripts]
+stiebel-monitor-mqtt = "stiebel_monitor.bin.stiebel_monitor_mqtt:main"
+
+[tool.pdm]
+distribution = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D100",
+    "D101",
+    "D102",
+    "D103",
+    "D104",
+    "D105",
+    "D107",
+    "D203",
+    "D212",
+    "D401",
+    "ERA001", # Found commented-out code
+    "FA100",  # Missing `from __future__ import annotations`, but uses `typing.Type`
+    "FA102",  # Missing `from __future__ import annotations`, but uses PEP 585 collection
+    "FIX002", # Line contains TODO, consider resolving the issue
+    "G004",   # Logging statement uses f-string
+    "S101",   # Use of `assert` detected
+    "TD002",  # Missing author in TODO; try: `# TODO(<author_name>): ...` or `# TODO @<author_name>: ...`
+    "COM812", # Trailing comma missing (Conflicts with ruff format)
+    "ISC001", # single-line-implicit-string-concatenation (Conflicts with ruff format)
+    "EM102",  #EM102 Exception must not use an f-string literal, assign to variable first Exception must not use an f-string literal, assign to variable first
+]

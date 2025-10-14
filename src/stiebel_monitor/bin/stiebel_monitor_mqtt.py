@@ -1,0 +1,87 @@
+import argparse
+import logging
+import time
+
+import paho.mqtt.client as mqtt
+
+from stiebel_monitor.elster import ElsterBus, ElsterCanId, ElsterIndex, ElsterMessage
+
+logging.basicConfig(level=logging.DEBUG)
+
+
+def mqtt_connect(broker: str, user: str, password: str) -> mqtt.Client:
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client.username_pw_set(user, password)
+    client.connect(broker)
+    return client
+
+
+def can_connect(interface: str, channel: str) -> ElsterBus:
+    return ElsterBus(can_interface=interface, can_channel=channel)
+
+
+def main_loop(
+    mqttc: mqtt.Client,
+    bus: ElsterBus,
+    elster_indices: list[ElsterIndex],
+    publish_interval: int,
+) -> None:
+    with bus:
+        while True:
+            for prop in elster_indices:
+                rsp = bus.transceive(
+                    ElsterMessage(
+                        sender_id=ElsterCanId.DCF_MODULE,
+                        receiver_id=ElsterCanId.BOILER,
+                        elsterid=prop,
+                        data=0,
+                    )
+                )
+                logging.getLogger().debug(rsp)
+                mqttc.publish(f"heating/{prop.name.lower()}", rsp.data, qos=1)
+            mqttc.loop()
+            time.sleep(publish_interval)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "ELSTER_INDICES",
+        nargs="+",
+        type=lambda s: ElsterIndex[s.upper()],
+        help="Elster indices to query",
+    )
+    group = parser.add_argument_group("CAN interface")
+    group.add_argument(
+        "--can-interface",
+        default="slcan",
+        help="CAN interface to use",
+    )
+    group.add_argument(
+        "--can-channel",
+        default="/dev/ttyACM0",
+        help="CAN channel to use",
+    )
+    group = parser.add_argument_group("MQTT settings")
+    group.add_argument(
+        "--mqtt-broker",
+        help="MQTT broker address",
+    )
+    group.add_argument(
+        "--mqtt-user",
+        help="MQTT username",
+    )
+    group.add_argument(
+        "--mqtt-password",
+        help="MQTT password",
+    )
+    group.add_argument(
+        "--mqtt-publish-interval",
+        help="Interval in seconds between publishing values",
+        type=int,
+        default=10,
+    )
+    args = parser.parse_args()
+    mqttc = mqtt_connect(args.mqtt_broker, args.mqtt_user, args.mqtt_password)
+    bus = can_connect(args.can_interface, args.can_channel)
+    main_loop(mqttc, bus, args.ELSTER_INDICES, args.mqtt_publish_interval)

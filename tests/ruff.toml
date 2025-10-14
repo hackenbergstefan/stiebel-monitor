@@ -1,0 +1,12 @@
+[lint]
+select = [
+    "I",   # Isort
+    "F",   # Pyflakes
+    "N",   # pep8-naming
+    "RUF", # Ruff-specific rules
+    "PL",  # Pylint
+    "PTH", # Flake8-use-pathlib
+]
+ignore = [
+    "PLR2004", # Magic value used in comparison
+]
