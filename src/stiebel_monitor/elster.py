@@ -25,11 +25,10 @@ class ElsterMessage:
         if (
             self.data is not None
             and self.typ == ElsterMessageType.RESPONSE
-            and (
-                converter := ElsterIndex._TYPE_CONVERSION.get(self.elsterid)  # noqa: SLF001
-            )
+            and (converter := ElsterIndex._TYPE_CONVERSION.get(self.elsterid))  # noqa: SLF001
+            is not None
         ):
-            self.data = converter(self.data)
+            self.data = converter[0](self.data)
 
     @staticmethod
     def from_canmsg(msg: can.Message) -> Self:
@@ -50,12 +49,16 @@ class ElsterMessage:
 
     def to_canmsg(self) -> can.Message:
         """Convert the ElsterMessage to a CAN message."""
+        value = self.data
+        if converter := ElsterIndex._TYPE_CONVERSION.get(self.elsterid):  # noqa: SLF001
+            value = converter[1](self.data)
         return can.Message(
             arbitration_id=self.sender_id,
             data=self._encode_payload(
                 canid=self.receiver_id,
                 elsterid=self.elsterid,
-                value=self.data,
+                value=value,
+                is_write=self.typ == ElsterMessageType.WRITE,
             ),
             check=True,
             is_extended_id=False,
@@ -125,6 +128,8 @@ class ElsterBus:
         NOTE: All messages in between are discarded!
         """
         self.bus.send(msg.to_canmsg())
+        if msg.typ == ElsterMessageType.WRITE:
+            return None  # No response expected for write messages
         while True:
             response = self.buffer.get_message(timeout=timeout)
             # Exit if no response is received within the timeout
