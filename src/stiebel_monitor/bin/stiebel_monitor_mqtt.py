@@ -11,7 +11,11 @@ logging.basicConfig(level=logging.DEBUG)
 
 
 def mqtt_connect(broker: str, user: str, password: str) -> mqtt.Client:
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client = mqtt.Client(
+        mqtt.CallbackAPIVersion.VERSION2,
+        client_id="stiebel-monitor",
+        clean_session=False,
+    )
     client.username_pw_set(user, password)
     client.connect(broker)
     return client
