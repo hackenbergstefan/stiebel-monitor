@@ -5,7 +5,13 @@ import time
 
 import paho.mqtt.client as mqtt
 
-from stiebel_monitor.elster import ElsterBus, ElsterCanId, ElsterIndex, ElsterMessage
+from stiebel_monitor.elster import (
+    ElsterBus,
+    ElsterCanId,
+    ElsterIndex,
+    ElsterMessage,
+    ElsterMessageType,
+)
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -18,11 +24,28 @@ def mqtt_connect(broker: str, user: str, password: str) -> mqtt.Client:
     )
     client.username_pw_set(user, password)
     client.connect(broker)
+    client.subscribe("heating/set/+", qos=2)
+    client.loop_start()
     return client
 
 
 def can_connect(interface: str, channel: str) -> ElsterBus:
     return ElsterBus(can_interface=interface, can_channel=channel)
+
+
+def mqtt_message_callback(msg: mqtt.MQTTMessage, bus: ElsterBus) -> None:
+    if not msg.topic.startswith("heating/set/"):
+        return
+
+    msg = ElsterMessage(
+        sender_id=ElsterCanId.DCF_MODULE,
+        receiver_id=ElsterCanId.BOILER,
+        elsterid=ElsterIndex[msg.topic.split("/")[-1].upper()],
+        data=float(msg.payload),
+        typ=ElsterMessageType.WRITE,
+    )
+    logging.getLogger().debug(f"Sending {msg}")
+    bus.transceive(msg)
 
 
 def main_loop(
@@ -32,6 +55,9 @@ def main_loop(
     publish_interval: int,
 ) -> None:
     with bus:
+        mqttc.on_message = lambda _client, _userdata, msg: mqtt_message_callback(
+            msg, bus
+        )
         while True:
             for prop in elster_indices:
                 try:
@@ -47,7 +73,6 @@ def main_loop(
                     mqttc.publish(f"heating/{prop.name.lower()}", rsp.data, qos=1)
                 except Exception:
                     logging.getLogger().exception(f"Error reading {prop.name}")
-            mqttc.loop()
             time.sleep(publish_interval)
 
 
@@ -88,7 +113,7 @@ def main() -> None:
         "--mqtt-publish-interval",
         help="Interval in seconds between publishing values",
         type=int,
-        default=10,
+        default=30,
     )
     config = configparser.ConfigParser()
     config.read("config.ini")
