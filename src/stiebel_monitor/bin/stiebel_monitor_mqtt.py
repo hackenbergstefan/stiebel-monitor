@@ -37,11 +37,15 @@ def mqtt_message_callback(msg: mqtt.MQTTMessage, bus: ElsterBus) -> None:
     if not msg.topic.startswith("heating/set/"):
         return
 
+    try:
+        data = float(msg.payload)
+    except ValueError:
+        data = msg.payload.decode()
     msg = ElsterMessage(
         sender_id=ElsterCanId.DCF_MODULE,
         receiver_id=ElsterCanId.BOILER,
         elsterid=ElsterIndex[msg.topic.split("/")[-1].upper()],
-        data=float(msg.payload),
+        data=data,
         typ=ElsterMessageType.WRITE,
     )
     logging.getLogger().debug(f"Sending {msg}")
