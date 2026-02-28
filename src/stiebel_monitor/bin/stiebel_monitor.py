@@ -78,7 +78,6 @@ def main() -> None:
     )
     write_parser.add_argument(
         "VALUE",
-        type=int,
         help="Value to write to the Elster index",
     )
 

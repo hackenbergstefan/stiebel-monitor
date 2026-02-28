@@ -84,7 +84,7 @@ class ElsterMessage:
                 canid & 0x7F,
                 0xFA,
             ]
-        ) + struct.pack("!HH", elsterid, value)
+        ) + struct.pack("!Hh", elsterid, value)
 
     @staticmethod
     def _decode_payload(data: bytes) -> tuple[int, int, int, int, int]:
@@ -95,7 +95,7 @@ class ElsterMessage:
         [Telegramm-Aufbau.txt](http://juerg5524.ch/data/Telegramm-Aufbau.txt).
         """
         assert len(data) == ElsterMessage.ELSTER_MESSAGE_SIZE
-        id_hi, id_lo, extra, elsterid, value = struct.unpack("!BBBHH", data)
+        id_hi, id_lo, extra, elsterid, value = struct.unpack("!BBBHh", data)
         canid = (id_hi & 0xF0) << 3 | (id_lo & 0x7F)
 
         return canid, id_hi & 0x0F, elsterid, extra, value

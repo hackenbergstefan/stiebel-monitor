@@ -3633,8 +3633,32 @@ class ElsterIndex(enum.IntFlag, boundary=enum.EJECT):
         return int.from_bytes(x.to_bytes(2, "big"), "little")
 
     @staticmethod
-    def _from_int_le(x: int) -> int:
-        return int.from_bytes(x.to_bytes(2, "little"), "big")
+    def _from_int_le(x: float) -> int:
+        return int.from_bytes(int(x).to_bytes(2, "little"), "big")
+
+    @staticmethod
+    def _from_programmschalter(x: str | int) -> int:
+        if isinstance(x, int):
+            return x
+        return {
+            "Notbetieb": 0,
+            "Bereitschaft": 1,
+            "Automatik": 2,
+            "Tagbetrieb": 3,
+            "Absenkbetrieb": 4,
+            "Warmwasser": 5,
+        }[x] << 8
+
+    @staticmethod
+    def _to_programmschalter(x: int) -> str:
+        return {
+            0: "Notbetieb",
+            1: "Bereitschaft",
+            2: "Automatik",
+            3: "Tagbetrieb",
+            4: "Absenkbetrieb",
+            5: "Warmwasser",
+        }.get(x >> 8, "Unbekannt")
 
     _TYPE_CONVERSION = enum.nonmember(
         {
@@ -3722,6 +3746,7 @@ class ElsterIndex(enum.IntFlag, boundary=enum.EJECT):
             AUSSEN_FROSTTEMP: (_to_float_10, _from_float_10),
             EINSTELL_SPEICHERSOLLTEMP2: (_to_float_10, _from_float_10),
             STILLSTANDZEIT: (_to_int_le, _from_int_le),
+            PROGRAMMSCHALTER: (_to_programmschalter, _from_programmschalter),
         }
     )
     """
