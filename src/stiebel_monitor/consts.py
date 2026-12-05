@@ -3629,6 +3629,14 @@ class ElsterIndex(enum.IntFlag, boundary=enum.EJECT):
         return int(x * 10)
 
     @staticmethod
+    def _to_minutes(x: int) -> float:
+        return x / 60.0
+
+    @staticmethod
+    def _from_minutes(x: float) -> int:
+        return round(x * 60)
+
+    @staticmethod
     def _to_int_le(x: int) -> int:
         return int.from_bytes(x.to_bytes(2, "big"), "little")
 
@@ -3745,6 +3753,7 @@ class ElsterIndex(enum.IntFlag, boundary=enum.EJECT):
             RUECKLAUFISTTEMP_WP_IWS: (_to_float_10, _from_float_10),
             AUSSEN_FROSTTEMP: (_to_float_10, _from_float_10),
             EINSTELL_SPEICHERSOLLTEMP2: (_to_float_10, _from_float_10),
+            STILLSTANDZEIT_0: (_to_minutes, _from_minutes),
             STILLSTANDZEIT: (_to_int_le, _from_int_le),
             PROGRAMMSCHALTER: (_to_programmschalter, _from_programmschalter),
         }

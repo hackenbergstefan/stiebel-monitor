@@ -1,4 +1,5 @@
 import can
+import pytest
 from stiebel_monitor import (
     ElsterCanId,
     ElsterIndex,
@@ -21,3 +22,15 @@ def test_encode_decode():
 
     assert msg == msg2
     assert msg.to_canmsg().data == payload
+
+
+def test_stillstandzeit_0_response_converts_seconds_to_minutes():
+    msg = ElsterMessage.from_canmsg(
+        can.Message(
+            arbitration_id=ElsterCanId.MANAGER,
+            data=bytes.fromhex("f200fa01cc04e8"),
+        )
+    )
+
+    assert msg.elsterid == ElsterIndex.STILLSTANDZEIT_0
+    assert msg.data == pytest.approx(1256 / 60)
