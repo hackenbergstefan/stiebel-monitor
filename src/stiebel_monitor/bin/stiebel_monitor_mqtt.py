@@ -16,6 +16,24 @@ from stiebel_monitor.elster import (
 logging.basicConfig(level=logging.DEBUG)
 
 
+def parse_elster_property(value: str) -> tuple[ElsterCanId, ElsterIndex]:
+    value = value.strip()
+    if not (value.startswith("(") and value.endswith(")")):
+        raise ValueError(value)
+
+    try:
+        receiver, elster_index = value[1:-1].split(",")
+    except ValueError as exc:
+        raise ValueError(value) from exc
+
+    receiver = receiver.strip().upper()
+    elster_index = elster_index.strip().upper()
+    try:
+        return ElsterCanId[receiver], ElsterIndex[elster_index]
+    except KeyError as exc:
+        raise ValueError(value) from exc
+
+
 def mqtt_connect(broker: str, user: str, password: str) -> mqtt.Client:
     client = mqtt.Client(
         mqtt.CallbackAPIVersion.VERSION2,
@@ -55,7 +73,7 @@ def mqtt_message_callback(msg: mqtt.MQTTMessage, bus: ElsterBus) -> None:
 def main_loop(
     mqttc: mqtt.Client,
     bus: ElsterBus,
-    elster_indices: list[ElsterIndex],
+    elster_properties: list[tuple[ElsterCanId, ElsterIndex]],
     publish_interval: int,
 ) -> None:
     with bus:
@@ -63,12 +81,12 @@ def main_loop(
             msg, bus
         )
         while True:
-            for prop in elster_indices:
+            for receiver, prop in elster_properties:
                 try:
                     rsp = bus.transceive(
                         ElsterMessage(
                             sender_id=ElsterCanId.DCF_MODULE,
-                            receiver_id=ElsterCanId.BOILER,
+                            receiver_id=receiver,
                             elsterid=prop,
                             data=0,
                         )
@@ -83,11 +101,11 @@ def main_loop(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "elster_indices",
-        metavar="ELSTER_INDICES",
+        "elster_properties",
+        metavar="(RECEIVER, ELSTER_INDEX)",
         nargs="*",
-        type=lambda s: ElsterIndex[s.upper()],
-        help="Elster indices to query",
+        type=parse_elster_property,
+        help="Receiver and Elster index pairs to query",
     )
     group = parser.add_argument_group("CAN interface")
     group.add_argument(
@@ -127,8 +145,8 @@ def main() -> None:
         mqtt_broker=config.get("mqtt", "broker", fallback=None),
         mqtt_user=config.get("mqtt", "user", fallback=None),
         mqtt_password=config.get("mqtt", "password", fallback=None),
-        elster_indices=[
-            ElsterIndex[stripped.upper()]
+        elster_properties=[
+            parse_elster_property(stripped)
             for line in indices.splitlines()
             if (stripped := line.strip())
         ]
@@ -138,4 +156,4 @@ def main() -> None:
     args = parser.parse_args()
     mqttc = mqtt_connect(args.mqtt_broker, args.mqtt_user, args.mqtt_password)
     bus = can_connect(args.can_interface, args.can_channel)
-    main_loop(mqttc, bus, args.elster_indices, args.mqtt_publish_interval)
+    main_loop(mqttc, bus, args.elster_properties, args.mqtt_publish_interval)
